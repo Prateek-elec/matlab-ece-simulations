@@ -39,7 +39,7 @@
 %  REQUIRES: Base MATLAB (no toolboxes). Tested R2022a+.
 % =========================================================================
 
-clear; clc; close all;
+clear global SIM; clc; close all;   % reset only this simulator's state; the user's workspace is left alone
 
 %% ══════════════════════════════════════════════════════════════════════════
 %  CONCEPT MAP — printed on startup so students can follow along
@@ -62,9 +62,9 @@ SIM.Rx = [12.0,  2.0, 1.2;         % Rx1 — in wing, obscured by partition
           13.0,  9.0, 1.2;         % Rx2 — far back-corner
            7.5,  6.0, 1.2;         % Rx3 — near partition (middle)
            4.0,  2.0, 1.2];        % Rx4 — close, LOS
-SIM.rxColors = {[0.20 0.55 1.00],  % blue
-                [0.20 0.88 0.55],  % green
-                [1.00 0.85 0.20],  % yellow
+SIM.rxColors = {[0.20 0.55 1.00];  % blue
+                [0.20 0.88 0.55];  % green
+                [1.00 0.85 0.20];  % yellow
                 [0.90 0.40 1.00]}; % purple
 SIM.captureRadius = 0.60;           % m
 
@@ -640,15 +640,14 @@ function updateStats()
             Ptot  = 10*log10(sum(Plin));
             meanD = sum(hitDelay.*Plin)/sum(Plin);
             rmsDS = sqrt(sum(Plin.*(hitDelay-meanD).^2)/sum(Plin));
-            Bc    = 1/max(5*rmsDS*1e-9,1e-12)/1e6;
             % Thermal noise power (Johnson-Nyquist)
             % N = kTB + NF = -174 + 10log(B_Hz) + NF (dBm)
             B_Hz   = SIM.Bandwidth_MHz*1e6;
             Pnoise = -174 + 10*log10(B_Hz) + SIM.NoiseFigure_dB;
             SNR    = Ptot - Pnoise;
             txt=sprintf(['Rx%d\nPrx = %.1f dBm\nSNR = %.1f dB\n' ...
-                '#MPC = %d\nRMS DS = %.1f ns\nBc ≈ %.0f MHz'], ...
-                r,Ptot,SNR,numel(hitPrx),rmsDS,Bc);
+                '#MPC = %d\nRMS DS = %.1f ns\nBc ≈ %s'], ...
+                r,Ptot,SNR,numel(hitPrx),rmsDS,coherenceText(rmsDS));
         end
 
         text(ax,rp(1)+0.3,rp(2)+0.3,rp(3)+0.55,txt, ...
@@ -670,6 +669,18 @@ end
 %  If SNR > sensitivity threshold → link works.
 %  802.11n requires SNR ≥ 20 dB for 64-QAM 5/6 coding (150 Mbps MCS7).
 % ══════════════════════════════════════════════════════════════════════════
+function s = coherenceText(rmsDS_ns)
+%COHERENCETEXT Coherence bandwidth Bc ≈ 1/(5·σ_τ) as text. With one captured
+%   path the delay spread is zero and the channel is flat over any practical
+%   bandwidth, so say so instead of dividing by zero.
+    if rmsDS_ns < 0.2
+        s = 'flat (1 path)';
+    else
+        s = sprintf('%.0f MHz', 1/(5*rmsDS_ns*1e-9)/1e6);
+    end
+end
+
+
 function printLinkBudgets()
     global SIM;
     B_Hz   = SIM.Bandwidth_MHz*1e6;
@@ -690,13 +701,12 @@ function printLinkBudgets()
         Ptot  = 10*log10(sum(Plin));
         meanD = sum(hitDelay.*Plin)/sum(Plin);
         rmsDS = sqrt(sum(Plin.*(hitDelay-meanD).^2)/sum(Plin));
-        Bc    = 1/max(5*rmsDS*1e-9,1e-12)/1e6;
         SNR   = Ptot-Pnoise;
         status='FAIL';
         if SNR>=5;  status='MARGINAL'; end
         if SNR>=20; status='PASS'; end
-        fprintf('  Rx%-3d %-10.1f %-8d %-10.1f %-10.0f %-6.1f %s\n', ...
-            r,Ptot,numel(hitPrx),rmsDS,Bc,SNR,status);
+        fprintf('  Rx%-3d %-10.1f %-8d %-10.1f %-10s %-6.1f %s\n', ...
+            r,Ptot,numel(hitPrx),rmsDS,erase(coherenceText(rmsDS),' MHz'),SNR,status);
     end
     fprintf('  %s\n  (SNR target: 20 dB for 802.11n MCS7 / 150 Mbps)\n\n', ...
         repmat('─',1,70));

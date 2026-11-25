@@ -49,7 +49,7 @@ function Level4_Temperature()
 
     fprintf('  IS(T) at key temperatures:\n');
     for k = 1:length(T_vals)
-        IS_k = IS_T_fn(p.IS0, T_vals(k), p.T0, p.Eg);
+        IS_k = IS_T_fn(p.IS0, T_vals(k), p.T0, p.Eg, p.n);
         fprintf('    T = %5.0f K (%s):  IS = %.2e A', T_vals(k), T_lbl{k}, IS_k);
         if k > 1
             ratio = IS_k / p.IS0;
@@ -72,7 +72,7 @@ function Level4_Temperature()
     I_all  = cell(length(T_vals),1);
     Vd_all = cell(length(T_vals),1);
     for k = 1:length(T_vals)
-        IS_k = IS_T_fn(p.IS0, T_vals(k), p.T0, p.Eg);
+        IS_k = IS_T_fn(p.IS0, T_vals(k), p.T0, p.Eg, p.n);
         [I_all{k}, Vd_all{k}] = solveI(V, IS_k, p.n, T_vals(k), ...
                                          p.Rs, p.V_BR, p.IBR0, p.Vz);
     end
@@ -111,10 +111,10 @@ function Level4_Temperature()
 
     % Show the horizontal shift
     if Vf_10mA(1) > 0 && Vf_10mA(4) > 0
-        annotation('doublearrow', ...
-            [Vf_10mA(4) Vf_10mA(1)] / 1.6 + 0.37, [0.27 0.27], ...
-            'Head1Style','vback2','Head2Style','vback2','Color','k','LineWidth',1.5);
-        text(mean([Vf_10mA(1) Vf_10mA(4)]), 13, ...
+        % Arrow between the two Vf values, drawn in data units so it stays on this panel
+        plot(ax1, [Vf_10mA(4) Vf_10mA(1)], [22 22], 'k-', 'LineWidth', 1.5, 'HandleVisibility', 'off');
+        plot(ax1, Vf_10mA(4), 22, 'k<', Vf_10mA(1), 22, 'k>', 'MarkerFaceColor', 'k', 'MarkerSize', 6, 'HandleVisibility', 'off');
+        text(mean([Vf_10mA(1) Vf_10mA(4)]), 34, ...
              sprintf('ΔVf ≈ %.0f mV\nacross 148°C', (Vf_10mA(4)-Vf_10mA(1))*1e3), ...
              'FontSize',9,'FontWeight','bold','HorizontalAlignment','center');
     end
@@ -124,7 +124,7 @@ function Level4_Temperature()
     ylabel('Current  I  (mA)',              'FontSize', 11);
     title({'Level 4: Forward Bias vs Temperature', '— V_f shifts LEFT as T rises'}, ...
           'FontSize', 12, 'FontWeight','bold');
-    legend('Location','nw','FontSize',9);
+    clean_legend(gca, 'nw', 9);
     xlim([0.2 1.05]); ylim([-2 250]);
     set(ax1,'FontSize',10);
 
@@ -142,7 +142,7 @@ function Level4_Temperature()
     % Annotate IS values on left side
     V_lbl = 0.07;
     for k = 1:length(T_vals)
-        IS_k = IS_T_fn(p.IS0, T_vals(k), p.T0, p.Eg);
+        IS_k = IS_T_fn(p.IS0, T_vals(k), p.T0, p.Eg, p.n);
         I_at_label = interp1(V(V>0.05 & I_all{k}>0), I_all{k}(V>0.05 & I_all{k}>0), V_lbl, 'linear','extrap');
         if I_at_label > 0
             text(V_lbl+0.01, abs(I_at_label)*1e3*1.5, ...
@@ -152,20 +152,22 @@ function Level4_Temperature()
     end
 
     hold off; grid on; box on;
+    set(ax2, 'YScale', 'log');   % 'hold on' before semilogy keeps a linear axis, so set it explicitly
     xlabel('Applied Voltage  V_{ext}  (V)', 'FontSize', 11);
     ylabel('Current  I  (mA)  — log scale', 'FontSize', 11);
     title({'Level 4: Log Scale', '— Leakage floor rises dramatically with T'}, ...
           'FontSize', 12, 'FontWeight','bold');
-    legend('Location','nw','FontSize',9);
+    clean_legend(gca, 'nw', 9);
     xlim([0.05 1.0]);
     set(ax2,'FontSize',10);
 
     % Inset: IS(T) vs temperature bar chart
     axes('Position', [0.73 0.14 0.22 0.28]);
-    IS_vals = arrayfun(@(T) IS_T_fn(p.IS0, T, p.T0, p.Eg)*1e9, T_vals);
-    bar(IS_vals, 'FaceColor',[0.9 0.5 0.2]); grid on;
-    set(gca,'XTickLabel', T_lbl,'FontSize',7,'XTickLabelRotation',25);
-    ylabel('IS (nA)','FontSize',8);
+    IS_vals = arrayfun(@(T) IS_T_fn(p.IS0, T, p.T0, p.Eg, p.n)*1e9, T_vals);
+    % IS spans ~10 decades across the range, so a linear bar chart only shows the 125°C bar
+    bar(IS_vals, 'FaceColor',[0.9 0.5 0.2], 'BaseValue', 10^floor(log10(min(IS_vals)) - 1)); grid on;
+    set(gca,'YScale','log','XTickLabel', T_lbl,'FontSize',7,'XTickLabelRotation',25);
+    ylabel('IS (nA), log','FontSize',8);
     title('IS(T)','FontSize',8,'FontWeight','bold');
 
     sgtitle('1N4148  ·  Level 4: Temperature Effects  (−23°C to 125°C)', ...
@@ -176,14 +178,18 @@ function Level4_Temperature()
     fprintf('\n  ✅  Forward voltage Vf DECREASES ~2 mV/°C — hot diodes "open" easier.\n');
     fprintf('  ✅  Reverse leakage IS(T) increases exponentially with temperature.\n');
     fprintf('  ✅  IS scales as T^3 × exp(...) — both factors contribute.\n');
-    fprintf('  ✅  At 125°C: IS is ×%.0f larger than at 27°C.\n', IS_T_fn(p.IS0,398,p.T0,p.Eg)/p.IS0);
+    fprintf('  ✅  At 125°C: IS is ×%.0f larger than at 27°C.\n', IS_T_fn(p.IS0,398,p.T0, p.Eg, p.n)/p.IS0);
     fprintf('  ✅  Always check diode specs at operating temperature, not just 25°C.\n');
     fprintf('\n  NEXT: Level 5 — The diode heats itself through its own power dissipation.\n');
     fprintf('         Run:  Level5_SelfHeating\n\n');
 end
 
 % Local helper (avoid dependency on diode_utils for IS_T name collision)
-function IS = IS_T_fn(IS0, T, T0, Eg)
+function IS = IS_T_fn(IS0, T, T0, Eg, n)
+    if nargin < 5, n = 1; end
     k_B = 1.38e-23; q = 1.602e-19;
-    IS = IS0 .* (T./T0).^3 .* exp(-Eg.*q./k_B .* (1./T - 1/T0));
+    % SPICE: IS(T) = IS0 * (T/T0)^(XTI/n) * exp(Eg*q/(n*k_B) * (1/T0 - 1/T)),  XTI = 3.
+    % The ideality factor n divides both terms; leaving it out overstates the leakage
+    % rise by ~100x over 27 -> 125 C for the 1N4148 (n = 1.75).
+    IS = IS0 .* (T./T0).^(3./n) .* exp(Eg.*q./(n.*k_B) .* (1/T0 - 1./T));
 end

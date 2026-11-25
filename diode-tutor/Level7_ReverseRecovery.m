@@ -145,8 +145,9 @@ function Level7_ReverseRecovery()
     title({'Level 7: Reverse Recovery Current', ...
            'Diode continues conducting reverse current until stored charge Q = 0'}, ...
           'FontSize', 11, 'FontWeight','bold');
-    legend('Location','ne','FontSize',9);
-    xlim([0 t_end*1e9]); ylim([-1.5 0.5]);
+    clean_legend(gca, 'ne', 9);
+    t_view = min(t_end, 1.4*max([results.trr]) + 2e-9);   % zoom to where recovery happens
+    xlim([0 t_view*1e9]); ylim([-1.5 0.5]);
     set(ax1,'FontSize',10);
 
     % ── Bottom-left: Stored charge Q vs time ─────────────────────────────
@@ -167,8 +168,8 @@ function Level7_ReverseRecovery()
     ylabel('Stored charge  Q  (pC)', 'FontSize', 10);
     title({'Stored Charge Decay', 'trr = time for Q to reach zero'}, ...
           'FontSize', 10, 'FontWeight','bold');
-    legend('Location','ne','FontSize',8);
-    xlim([0 t_end*1e9]); ylim([-2 15]);
+    clean_legend(gca, 'ne', 8);
+    xlim([0 t_view*1e9]); ylim([-2 15]);
 
     % ── Bottom-right: trr vs I_F and diode comparison ─────────────────────
     ax3 = subplot(2,2,4);
@@ -198,7 +199,7 @@ function Level7_ReverseRecovery()
 
     % Datasheet reference point
     scatter(10, 4, 80, 'k', 'd', 'LineWidth', 2);
-    text(11, 4.3, 'Datasheet:\n4 ns at 10 mA', 'FontSize', 8, 'Color','k');
+    text(11, 4.3, {'Datasheet:', '4 ns at 10 mA'}, 'FontSize', 8, 'Color','k');   % text() doesn't expand \n
 
     hold off; grid on; box on;
     xlabel('Forward current I_F  (mA)  — log scale', 'FontSize', 10);

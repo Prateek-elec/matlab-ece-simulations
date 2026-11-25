@@ -130,7 +130,7 @@ function Level6_Capacitance()
     ylabel('C_j  (pF)',              'FontSize', 10);
     title({'Depletion Capacitance', 'C_j decreases as reverse bias increases'}, ...
           'FontSize', 10, 'FontWeight','bold');
-    legend('Location','ne','FontSize',8);
+    clean_legend(gca, 'ne', 8);
     xlim([-50 0.6]); ylim([0 14]);
     set(ax1,'FontSize',9);
 
@@ -208,7 +208,7 @@ function Level6_Capacitance()
     ylabel('Impedance  X_c = 1/(2πfC)  (Ω)', 'FontSize', 10);
     title({'Capacitive Impedance vs Frequency', 'Cj creates a short-circuit path at RF'}, ...
           'FontSize', 10, 'FontWeight','bold');
-    legend('Location','sw', 'FontSize', 8);
+    clean_legend(gca, 'sw', 8);
     xlim([0.1 1e4]);
 
     sgtitle('1N4148  ·  Level 6: Junction Capacitance  C_{j0} = 4 pF  |  V_j = 0.7 V  |  M = 0.33', ...

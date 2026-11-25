@@ -85,7 +85,7 @@ function Level5_SelfHeating()
     for idx = 1:numel(V)
         Tj_est = p.T0;
         for therm_iter = 1:60
-            IS_tj = IS_T_fn(p.IS0, Tj_est, p.T0, p.Eg);
+            IS_tj = IS_T_fn(p.IS0, Tj_est, p.T0, p.Eg, p.n);
             Rs_T  = p.Rs * (1 + p.alpha_Rs * (Tj_est - p.T0));
             [I_tmp, Vd_tmp] = solveI(V(idx), IS_tj, p.n, Tj_est, Rs_T, ...
                                      p.V_BR, p.IBR0, p.Vz);
@@ -183,7 +183,11 @@ function Level5_SelfHeating()
     fprintf('         Run:  Level6_Capacitance\n\n');
 end
 
-function IS = IS_T_fn(IS0, T, T0, Eg)
+function IS = IS_T_fn(IS0, T, T0, Eg, n)
+    if nargin < 5, n = 1; end
     k_B = 1.38e-23; q = 1.602e-19;
-    IS = IS0 .* (T./T0).^3 .* exp(-Eg.*q./k_B .* (1./T - 1/T0));
+    % SPICE: IS(T) = IS0 * (T/T0)^(XTI/n) * exp(Eg*q/(n*k_B) * (1/T0 - 1/T)),  XTI = 3.
+    % The ideality factor n divides both terms; leaving it out overstates the leakage
+    % rise by ~100x over 27 -> 125 C for the 1N4148 (n = 1.75).
+    IS = IS0 .* (T./T0).^(3./n) .* exp(Eg.*q./(n.*k_B) .* (1/T0 - 1./T));
 end

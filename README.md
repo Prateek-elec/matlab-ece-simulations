@@ -18,6 +18,7 @@
 - 📈 **One concept per level:** the diode course adds exactly one new physical effect at a time, from Shockley to reverse recovery.
 - 🛰️ **See Wi-Fi bounce around a room:** 3D rays, reflections, path loss, SNR and delay spread per receiver.
 - 🧮 **Real physics, not cartoons:** Newton-Raphson I-V solver, SPICE-style temperature scaling, FSPL and multipath statistics.
+- 🧰 **Plain MATLAB, no toolboxes:** nothing to buy or install beyond MATLAB itself, so it works on a basic student licence.
 - ▶️ **Runs out of the box:** every script was run in MATLAB R2026a and produced the figures below.
 
 ## 1. DiodeTutor: the 1N4148 diode in 7 levels
@@ -53,9 +54,20 @@ help simulation_v3       % concept map
 
 A furnished office at 2.4 GHz: rays launched from the access point reflect off walls and furniture, colour-coded by received power. Each receiver reports received power, SNR, number of multipath components, RMS delay spread and coherence bandwidth, with on-screen notes explaining each idea.
 
-## Fixes made when publishing
+## Changelog
 
-The original scripts didn't run as-is. These changes were made so they do:
+**Physics and plot fixes (Nov 2026)**
+
+| Where | Problem | Fix |
+|---|---|---|
+| `IS_T.m` (Levels 4, 5) | Temperature scaling of the saturation current left out the ideality factor *n*, overstating leakage at 125 °C ~100× and the forward-voltage shift to −4.7 mV/°C | Uses the SPICE form `(T/T0)^(3/n)·exp(Eg·q/(n·k)·(1/T0 − 1/T))`: now −1.7 mV/°C, in line with the 1N4148 datasheet (~−2 mV/°C) |
+| Level 4 | The "log scale" panel was linear (`hold on` before `semilogy`), the I<sub>S</sub>(T) inset only showed one bar, and the ΔV<sub>f</sub> arrow was drawn across both panels | Real log axes, and the arrow is placed in data units on its own panel |
+| Levels 4, 6, 7 | Legends listed helper lines as `data1 … data9` | Legends show only the named curves (`clean_legend.m`) |
+| Level 7 | Datasheet label printed a literal `\n` | Two-line label |
+| RF ray tracer | Single-path receivers reported a coherence bandwidth of "1000000 MHz" (division by a zero delay spread) | Reported as *flat (1 path)* |
+| RF ray tracer | `clear` at the top wiped the user's workspace | Resets only the simulator's own state |
+
+**Made runnable when first published**
 
 | File | Problem | Fix |
 |---|---|---|
@@ -63,8 +75,6 @@ The original scripts didn't run as-is. These changes were made so they do:
 | `Level3_Breakdown.m` | A Python-style `for [a, b, c] = …` loop (invalid MATLAB) with an empty body | Removed; the plot is unchanged |
 | `simulation_v3.m` | Annotation boxes read a cell table as structs (`cs{k}.String`), which crashed on start | Read the table directly (`cs{k,4}`, `cs{k,2}`) |
 | `v-i diode.m` | File name with a space and hyphen can't be called by name | Renamed to `vi_diode_intro.m` |
-
-**Small things still worth polishing:** Level 4's "log scale" panel uses a linear axis, and a few legends show leftover `data1…` entries.
 
 ## License
 

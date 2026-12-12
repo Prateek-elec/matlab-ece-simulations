@@ -76,6 +76,25 @@ A furnished office at 2.4 GHz: rays launched from the access point reflect off w
 | `simulation_v3.m` | Annotation boxes read a cell table as structs (`cs{k}.String`), which crashed on start | Read the table directly (`cs{k,4}`, `cs{k,2}`) |
 | `v-i diode.m` | File name with a space and hyphen can't be called by name | Renamed to `vi_diode_intro.m` |
 
+## Applications
+
+- Teaching diode physics step by step
+- Visualising indoor Wi-Fi coverage and multipath
+- Lab assignments for electronics and communication courses
+
+## FAQ
+
+<details><summary><b>Do I need toolboxes?</b></summary>
+
+Base MATLAB runs the core; check each script header for extras.
+
+</details>
+
+## Related searches
+
+If you were looking for any of these, you are in the right place: **MATLAB diode simulation** · **PN junction MATLAB** · **RF ray tracing MATLAB** · **indoor propagation simulation** · **ECE MATLAB projects**.
+
+
 ## More projects
 
 <table>
